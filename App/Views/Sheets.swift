@@ -16,6 +16,7 @@ struct ScanSheet: View {
     @State private var didStart = false
 
     private var scanTitle: String {
+        if model.scanError != nil { return "扫描失败" }
         if model.candidates.isEmpty && model.scanning { return "正在扫描附近车辆…" }
         if model.candidates.isEmpty { return "未找到车辆，请靠近后重试" }
         return "选择车辆序列号"
@@ -28,6 +29,9 @@ struct ScanSheet: View {
                     if model.scanning {
                         ProgressView()
                             .progressViewStyle(CircularProgressViewStyle(tint: Theme.accent))
+                    } else if model.scanError != nil {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundColor(Theme.danger)
                     } else {
                         Image(systemName: "checkmark.circle")
                             .foregroundColor(Theme.accent)
@@ -47,13 +51,20 @@ struct ScanSheet: View {
                 if model.candidates.isEmpty {
                     Spacer()
                     VStack(spacing: 12) {
-                        Image(systemName: "dot.radiowaves.left.and.right")
+                        Image(systemName: model.scanError == nil ? "dot.radiowaves.left.and.right" : "exclamationmark.triangle")
                             .font(.system(size: 40, weight: .light))
-                            .foregroundColor(Theme.green.opacity(0.55))
-                        Text(model.scanning ? "正在扫描附近车辆…" : "未找到车辆\n请靠近车辆后重试")
-                            .font(.system(size: 15))
-                            .foregroundColor(Theme.sub)
-                            .multilineTextAlignment(.center)
+                            .foregroundColor(model.scanError == nil ? Theme.green.opacity(0.55) : Theme.danger.opacity(0.75))
+                        if model.scanError != nil {
+                            Text("请检查蓝牙与权限后重试")
+                                .font(.system(size: 15))
+                                .foregroundColor(Theme.sub)
+                                .multilineTextAlignment(.center)
+                        } else {
+                            Text(model.scanning ? "正在扫描附近车辆…" : "未找到车辆\n请靠近车辆后重试")
+                                .font(.system(size: 15))
+                                .foregroundColor(Theme.sub)
+                                .multilineTextAlignment(.center)
+                        }
                     }
                     Spacer()
                 } else {
@@ -139,6 +150,7 @@ struct KeySheet: View {
                         .font(.system(size: 15, design: .monospaced))
                         .autocapitalization(.none)
                         .disableAutocorrection(true)
+                        .onChange(of: text) { _ in errorMessage = nil }
                         .padding(12)
                         .background(Theme.soft)
                         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))

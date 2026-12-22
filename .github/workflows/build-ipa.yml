@@ -62,15 +62,15 @@ jobs:
           rm -rf out && mkdir -p out/Payload
           cp -R "$APP_PATH" out/Payload/
           cd out
-          zip -X -qry RideCurrent-1.0.1-unsigned.ipa Payload
-          ls -lh RideCurrent-1.0.1-unsigned.ipa
-          shasum -a 256 RideCurrent-1.0.1-unsigned.ipa
-          unzip -l RideCurrent-1.0.1-unsigned.ipa | head -40
+          zip -X -qry RideCurrent-1.0.2-unsigned.ipa Payload
+          ls -lh RideCurrent-1.0.2-unsigned.ipa
+          shasum -a 256 RideCurrent-1.0.2-unsigned.ipa
+          unzip -l RideCurrent-1.0.2-unsigned.ipa | head -40
 
       - name: Verify IPA
         run: |
           set -euo pipefail
-          unzip -q out/RideCurrent-1.0.1-unsigned.ipa -d /tmp/verify-ipa
+          unzip -q out/RideCurrent-1.0.2-unsigned.ipa -d /tmp/verify-ipa
           APP="/tmp/verify-ipa/Payload/RideCurrent.app"
           test -f "$APP/RideCurrent"
           test -f "$APP/Info.plist"
@@ -81,13 +81,13 @@ jobs:
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
-          name: RideCurrent-1.0.1-unsigned-ipa
-          path: out/RideCurrent-1.0.1-unsigned.ipa
+          name: RideCurrent-1.0.2-unsigned-ipa
+          path: out/RideCurrent-1.0.2-unsigned.ipa
           if-no-files-found: error
 
       - name: Attach IPA to Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: out/RideCurrent-1.0.1-unsigned.ipa
+          files: out/RideCurrent-1.0.2-unsigned.ipa
           generate_release_notes: true

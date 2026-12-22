@@ -153,6 +153,7 @@ final class BLETransport: NSObject, RideTransport, CBPeripheralDelegate {
     private var rx: CBCharacteristic?
     private var writeQueue: [[UInt8]] = []
     private var writeType: CBCharacteristicWriteType = .withResponse
+    private var waitingForReady = false
 
     init(central: CBCentralManager, peripheral: CBPeripheral) {
         self.central = central
@@ -179,6 +180,7 @@ final class BLETransport: NSObject, RideTransport, CBPeripheralDelegate {
 
     func close() {
         listener = nil
+        waitingForReady = false
         writeQueue.removeAll()
         tx = nil
         rx = nil
@@ -191,12 +193,13 @@ final class BLETransport: NSObject, RideTransport, CBPeripheralDelegate {
     private func fail(_ reason: String) {
         let callback = listener
         listener = nil
+        waitingForReady = false
         writeQueue.removeAll()
         callback?.failed(reason)
     }
 
     private func writeNext() {
-        guard !writeQueue.isEmpty else { return }
+        guard !writeQueue.isEmpty, !waitingForReady else { return }
         guard let tx = tx, peripheral.state == .connected else {
             fail("BLE 写入通道不可用")
             return
@@ -207,6 +210,10 @@ final class BLETransport: NSObject, RideTransport, CBPeripheralDelegate {
         let useNoResponse = canWriteWithoutResponse && packet.count <= limit
         if !useNoResponse && !tx.properties.contains(.write) {
             fail("BLE 单包长度不足（最大 \(limit) 字节）")
+            return
+        }
+        if useNoResponse && !peripheral.canSendWriteWithoutResponse {
+            waitingForReady = true
             return
         }
         writeType = useNoResponse ? .withoutResponse : .withResponse
@@ -295,6 +302,12 @@ final class BLETransport: NSObject, RideTransport, CBPeripheralDelegate {
         }
         guard characteristic.uuid == BluetoothHub.rxUUID, let value = characteristic.value else { return }
         listener?.received([UInt8](value))
+    }
+
+    func peripheralIsReady(toSendWriteWithoutResponse peripheral: CBPeripheral) {
+        guard peripheral === self.peripheral, waitingForReady else { return }
+        waitingForReady = false
+        writeNext()
     }
 
     func peripheral(

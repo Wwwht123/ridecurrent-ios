@@ -38,6 +38,7 @@ final class AppModel: ObservableObject {
     @Published var state = ControllerState()
     @Published var candidates: [VehicleCandidate] = []
     @Published var scanning = false
+    @Published var scanError: String? = nil
     @Published var scanMessage = "正在扫描附近车辆…"
 
     private var session: VehicleSession?
@@ -179,6 +180,7 @@ final class AppModel: ObservableObject {
 
     func startScan() {
         candidates = []
+        scanError = nil
         scanning = true
         scanMessage = "正在扫描附近车辆…"
         BluetoothHub.shared.startScan(
@@ -190,9 +192,11 @@ final class AppModel: ObservableObject {
                 guard let self else { return }
                 self.scanning = false
                 if let error {
+                    self.scanError = error
                     self.scanMessage = error
                     self.show(error)
                 } else {
+                    self.scanError = nil
                     self.scanMessage = self.candidates.isEmpty ? "未找到车辆，请靠近后重试" : "选择车辆序列号"
                 }
             }
@@ -202,6 +206,7 @@ final class AppModel: ObservableObject {
     func stopScan() {
         BluetoothHub.shared.stopScan()
         scanning = false
+        scanError = nil
     }
 
     func diagnoseText() -> String {
