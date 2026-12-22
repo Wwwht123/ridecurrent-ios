@@ -24,6 +24,7 @@ final class BluetoothHub: NSObject, CBCentralManagerDelegate {
     private var scanActive = false
     private var found: ((VehicleCandidate) -> Void)?
     private var finished: ((String?) -> Void)?
+    private weak var activeTransport: BLETransport?
 
     private override init() {
         super.init()
@@ -88,7 +89,9 @@ final class BluetoothHub: NSObject, CBCentralManagerDelegate {
     }
 
     func makeTransport(for candidate: VehicleCandidate) -> BLETransport {
-        BLETransport(central: central, peripheral: candidate.peripheral)
+        let transport = BLETransport(central: central, peripheral: candidate.peripheral)
+        activeTransport = transport
+        return transport
     }
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
@@ -117,6 +120,27 @@ final class BluetoothHub: NSObject, CBCentralManagerDelegate {
         let id = peripheral.identifier
         guard seen.insert(id).inserted else { return }
         found?(VehicleCandidate(id: id, name: name, peripheral: peripheral))
+    }
+
+    // CBCentralManager 的 delegate 是 BluetoothHub；把连接事件转发给当前 BLE 传输层。
+    func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        activeTransport?.centralManager(central, didConnect: peripheral)
+    }
+
+    func centralManager(
+        _ central: CBCentralManager,
+        didFailToConnect peripheral: CBPeripheral,
+        error: Error?
+    ) {
+        activeTransport?.centralManager(central, didFailToConnect: peripheral, error: error)
+    }
+
+    func centralManager(
+        _ central: CBCentralManager,
+        didDisconnectPeripheral peripheral: CBPeripheral,
+        error: Error?
+    ) {
+        activeTransport?.centralManager(central, didDisconnectPeripheral: peripheral, error: error)
     }
 }
 

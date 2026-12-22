@@ -155,7 +155,8 @@ struct ContentView: View {
     }
 
     private var connectionCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let connecting = model.state.name != nil && model.state.message == "正在连接车辆…"
+        return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("蓝牙连接")
                     .font(.system(size: 12, weight: .semibold))
@@ -163,9 +164,9 @@ struct ContentView: View {
                 Spacer()
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(model.state.name == nil ? Color.white.opacity(0.45) : Color(red: 0.45, green: 0.95, blue: 0.72))
+                        .fill(model.state.name == nil ? Color.white.opacity(0.45) : (connecting ? Color(red: 1.0, green: 0.82, blue: 0.35) : Color(red: 0.45, green: 0.95, blue: 0.72)))
                         .frame(width: 8, height: 8)
-                    Text(model.state.name == nil ? "未连接" : "已连接")
+                    Text(model.state.name == nil ? "未连接" : (connecting ? "连接中" : "已连接"))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(.white.opacity(0.88))
                 }
