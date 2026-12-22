@@ -437,6 +437,7 @@ struct ContentView: View {
 
     // MARK: - 设置
 
+    @ViewBuilder
     private var settingsPage: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle(title: "Special Thanks")

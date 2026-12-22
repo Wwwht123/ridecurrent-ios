@@ -174,7 +174,7 @@ final class BLETransport: NSObject, RideTransport, CBPeripheralDelegate {
             fail("BLE 写入通道不可用")
             return
         }
-        writeType = tx.properties.contains(.withoutResponse) ? .withoutResponse : .withResponse
+        writeType = tx.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
         let packet = writeQueue[0]
         peripheral.writeValue(Data(packet), for: tx, type: writeType)
         if writeType == .withoutResponse {
@@ -223,7 +223,7 @@ final class BLETransport: NSObject, RideTransport, CBPeripheralDelegate {
             fail("控制器不提供所需的 BLE 服务")
             return
         }
-        writeType = tx.properties.contains(.withoutResponse) ? .withoutResponse : .withResponse
+        writeType = tx.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
         peripheral.setNotifyValue(true, for: rx)
     }
 
