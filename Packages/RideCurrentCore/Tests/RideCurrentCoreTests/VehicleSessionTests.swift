@@ -2,7 +2,7 @@ import XCTest
 @testable import RideCurrentCore
 
 final class VehicleSessionTests: XCTestCase {
-    private let name = "ABCDEFGHIJKLMN"
+    private let vehicleName = "ABCDEFGHIJKLMN"
     private let key = Hex.decode("101112131415161718191a1b1c1d1e1f")
     private let hello = Hex.decode("5aa51ecdc3117dc1402b59eedfeb09765da778c5f0447280036a1eaf9caa46371ee63f84b3000001fb0000")
     private let readingFrame = Hex.decode("5aa502637936aa5eaff162be860005")
@@ -58,7 +58,7 @@ final class VehicleSessionTests: XCTestCase {
 
     private func makeSession(password: [UInt8]?) -> VehicleSession {
         let session = VehicleSession(
-            name: name,
+            name: vehicleName,
             key: password,
             link: transport,
             timer: timer,
@@ -125,16 +125,17 @@ final class VehicleSessionTests: XCTestCase {
     func testPhysicalConfirmationTransitionsToNewKey() throws {
         let session = try start(password: nil)
         for _ in 0..<3 { try tick(510) }
-        let peer = RideProtocol(name: name)
+        let peer = RideProtocol(name: vehicleName)
         _ = try peer.identify(hello)
         peer.session(peer.identity)
-        let request = try XCTUnwrap(peer.open(try XCTUnwrap(transport.sent.last)))
+        let packet = try XCTUnwrap(transport.sent.last)
+        let request = try XCTUnwrap(peer.open(packet))
         XCTAssertEqual(Array(request.prefix(7)), Hex.decode("5aa5203e045c00"))
         session.received(peer.seal(Hex.decode("5aa500043e5c00")))
         XCTAssertFalse(session.ready)
         session.received(peer.seal(Hex.decode("5aa500043e5c01")))
         peer.session(Array(request[7..<39]))
-        XCTAssertEqual(peer.open(try XCTUnwrap(transport.sent.last)), Hex.decode("5aa50e3e045d00") + Array(name.utf8))
+        XCTAssertEqual(peer.open(try XCTUnwrap(transport.sent.last)), Hex.decode("5aa50e3e045d00") + Array(vehicleName.utf8))
         session.received(peer.seal(Hex.decode("5aa500043e5d01")))
         session.received(peer.seal(Hex.decode("5aa502013e04a63200")))
         XCTAssertEqual(session.reading, 50)
@@ -152,14 +153,15 @@ final class VehicleSessionTests: XCTestCase {
     }
 
     private func peerSession() throws -> RideProtocol {
-        let peer = RideProtocol(name: name)
+        let peer = RideProtocol(name: vehicleName)
         _ = try peer.identify(hello)
         peer.session(key)
         return peer
     }
 
     private func reply(_ session: VehicleSession, _ peer: RideProtocol, raw: Int) throws {
-        let request = try XCTUnwrap(peer.open(try XCTUnwrap(transport.sent.last)))
+        let packet = try XCTUnwrap(transport.sent.last)
+        let request = try XCTUnwrap(peer.open(packet))
         let width = Int(request[7])
         var response: [UInt8] = [90, 165, UInt8(width), request[4], 62, 4, request[6], UInt8(raw & 0xFF)]
         if width != 1 {
@@ -184,7 +186,7 @@ final class VehicleSessionTests: XCTestCase {
         session.received(readingFrame)
         try readInfo(session, peer)
         XCTAssertTrue(session.ready)
-        XCTAssertFalse(Calibration(field: .dis, target: 0xC2).allowed(name: name, info: session.info))
+        XCTAssertFalse(Calibration(field: .dis, target: 0xC2).allowed(name: vehicleName, info: session.info))
         XCTAssertFalse(Calibration(field: .dis, target: 0x52).allowed(name: "N123", info: session.info))
         session.calibrate(Calibration(field: .dis, target: 0x52))
         try readInfo(session, peer)
@@ -251,7 +253,7 @@ final class VehicleSessionTests: XCTestCase {
         for _ in 0..<9 { try tick(650) }
         XCTAssertEqual(session.info.compatibleCapacity, 22000)
         XCTAssertNil(session.info.scanned[.c0e])
-        XCTAssertFalse(Calibration(field: .dis, target: 0x52).allowed(name: name, info: session.info))
+        XCTAssertFalse(Calibration(field: .dis, target: 0x52).allowed(name: vehicleName, info: session.info))
         session.applyCurrent(51)
         XCTAssertEqual(peer.open(try XCTUnwrap(transport.sent.last)), Hex.decode("5AA5023E0102A63300"))
     }
