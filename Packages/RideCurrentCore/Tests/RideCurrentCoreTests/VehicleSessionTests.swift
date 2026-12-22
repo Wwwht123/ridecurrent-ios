@@ -268,7 +268,7 @@ final class VehicleSessionTests: XCTestCase {
         XCTAssertNil(CalibrationEncoding.dashboardTarget(old: 0x50, voltageIndex: 0))
         XCTAssertEqual(CalibrationEncoding.meterTarget(slot: 5, voltageIndex: 2), 0x52)
         XCTAssertEqual(RideField.profile.voltage(0x52), 48)
-        XCTAssertEqual(RideField.profile.capacity(0x52), 24500)
+        XCTAssertEqual(RideField.capacity(0x52), 24500)
         XCTAssertNil(CalibrationEncoding.meterTarget(slot: 16, voltageIndex: 0))
     }
 }
