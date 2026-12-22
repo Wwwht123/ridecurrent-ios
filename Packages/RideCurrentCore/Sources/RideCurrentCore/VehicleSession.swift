@@ -127,7 +127,7 @@ public final class VehicleSession: RideTransportListener {
         if closed { return }
         do {
             try action()
-        } catch let error as ProtocolError {
+        } catch let error as RideProtocol.ProtocolError {
             close(error.localizedDescription)
         } catch {
             close(error.localizedDescription)
@@ -166,7 +166,7 @@ public final class VehicleSession: RideTransportListener {
             buffer.append(contentsOf: chunk)
             while !closed && buffer.count >= 3 {
                 guard buffer[0] == 90 && buffer[1] == 165 else {
-                    throw ProtocolError.malformedPacket
+                    throw RideProtocol.ProtocolError.malformedPacket
                 }
                 let size = 13 + Int(buffer[2])
                 if buffer.count < size { break }

@@ -24,8 +24,9 @@ jobs:
 
       - name: Install XcodeGen
         run: |
-          brew update >/dev/null 2>&1 || true
-          brew install xcodegen
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
 
       - name: Core protocol tests (RideCurrentCore)
         working-directory: Packages/RideCurrentCore
