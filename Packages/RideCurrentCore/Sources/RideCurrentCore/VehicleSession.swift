@@ -390,7 +390,7 @@ public final class VehicleSession: RideTransportListener {
             return
         }
         waitFor(.backup, "正在保存原始配置…")
-        guard let backup else {
+        guard let backup = backup else {
             finish("备份不可用，未写入")
             return
         }
@@ -428,7 +428,7 @@ public final class VehicleSession: RideTransportListener {
             self.guarded { self.checked(nil) }
         }
         guarded {
-            guard let pending else { return }
+            guard let pending = pending else { return }
             try send(proto.seal(pending.field.request()))
         }
     }
@@ -447,7 +447,7 @@ public final class VehicleSession: RideTransportListener {
 
     public func applyCurrent(_ target: Int) {
         guarded {
-            guard ready, let amps, target != amps, CurrentRegister.range.contains(target) else { return }
+            guard ready, let amps = amps, target != amps, CurrentRegister.range.contains(target) else { return }
             expected = target
             waitFor(.write, "正在写入 \(target) A…")
             try send(proto.seal(CurrentRegister.write(target)))

@@ -107,7 +107,8 @@ struct ContentView: View {
 
     private var tabBar: some View {
         HStack(spacing: 6) {
-            ForEach(Array(tabs.enumerated()), id: \.offset) { index, item in
+            ForEach(0..<tabs.count, id: \.self) { index in
+                let item = tabs[index]
                 Button {
                     page = index
                 } label: {

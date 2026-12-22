@@ -73,7 +73,7 @@ struct SectionTitle: View {
                 .font(.system(size: 16, weight: .bold))
                 .foregroundColor(Theme.ink)
             Spacer()
-            if let trailing {
+            if let trailing = trailing {
                 Text(trailing)
                     .font(.system(size: 12))
                     .foregroundColor(Theme.sub)

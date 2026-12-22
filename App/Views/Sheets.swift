@@ -139,7 +139,7 @@ struct KeySheet: View {
                                 .stroke(errorMessage == nil ? Theme.line : Theme.danger, lineWidth: 1)
                         )
 
-                    if let errorMessage {
+                    if let errorMessage = errorMessage {
                         Text(errorMessage)
                             .font(.system(size: 13))
                             .foregroundColor(Theme.danger)
@@ -325,7 +325,7 @@ struct CalibrationSheet: View {
 
     @ViewBuilder
     private var content: some View {
-        if let selected {
+        if let selected = selected {
             ConfirmCalibrationView(
                 change: selected,
                 snapshot: flow.snapshot,
@@ -337,7 +337,7 @@ struct CalibrationSheet: View {
             )
         } else if flow.field == .dis {
             voltageList
-        } else if let voltageCode {
+        } else if let voltageCode = voltageCode {
             capacityList(code: voltageCode)
         } else {
             VStack(alignment: .leading, spacing: 10) {
