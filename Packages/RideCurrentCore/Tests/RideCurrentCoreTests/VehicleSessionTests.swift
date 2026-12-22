@@ -257,4 +257,18 @@ final class VehicleSessionTests: XCTestCase {
         session.applyCurrent(51)
         XCTAssertEqual(peer.open(try XCTUnwrap(transport.sent.last)), Hex.decode("5AA5023E0102A63300"))
     }
+
+    func testCalibrationEncodingMatchesRegisterLayout() {
+        XCTAssertEqual(CalibrationEncoding.dashboardTarget(old: 0x51, voltageIndex: 1), 0x52)
+        XCTAssertEqual(RideField.dis.voltage(0x52), 60)
+        XCTAssertEqual(CalibrationEncoding.dashboardTarget(old: 0x51, voltageIndex: 2), 0x53)
+        XCTAssertEqual(RideField.dis.voltage(0x53), 48)
+        XCTAssertEqual(CalibrationEncoding.dashboardTarget(old: 0x41, voltageIndex: 1), 0x42)
+        XCTAssertEqual(RideField.dis.voltage(0x42), 60)
+        XCTAssertNil(CalibrationEncoding.dashboardTarget(old: 0x50, voltageIndex: 0))
+        XCTAssertEqual(CalibrationEncoding.meterTarget(slot: 5, voltageIndex: 2), 0x52)
+        XCTAssertEqual(RideField.profile.voltage(0x52), 48)
+        XCTAssertEqual(RideField.profile.capacity(0x52), 24500)
+        XCTAssertNil(CalibrationEncoding.meterTarget(slot: 16, voltageIndex: 0))
+    }
 }

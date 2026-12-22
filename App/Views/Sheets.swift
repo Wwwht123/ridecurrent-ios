@@ -13,6 +13,13 @@ struct CalibrationFlow: Identifiable {
 struct ScanSheet: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @State private var didStart = false
+
+    private var scanTitle: String {
+        if model.candidates.isEmpty && model.scanning { return "正在扫描附近车辆…" }
+        if model.candidates.isEmpty { return "未找到车辆，请靠近后重试" }
+        return "选择车辆序列号"
+    }
 
     var body: some View {
         NavigationView {
@@ -90,7 +97,7 @@ struct ScanSheet: View {
                 }
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle(model.candidates.isEmpty && model.scanning ? "正在扫描附近车辆…" : "选择车辆序列号")
+            .navigationTitle(scanTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -103,7 +110,8 @@ struct ScanSheet: View {
         }
         .navigationViewStyle(.stack)
         .onAppear {
-            if !model.scanning {
+            if !didStart {
+                didStart = true
                 model.startScan()
             }
         }
@@ -151,9 +159,7 @@ struct KeySheet: View {
 
                     Button {
                         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                        if value.isEmpty {
-                            if model.changeKey(nil) { dismiss() }
-                        } else if model.changeKey(value) {
+                        if model.changeKey(value) {
                             dismiss()
                         } else {
                             errorMessage = "请输入 32 或 64 位十六进制字符"
@@ -367,8 +373,9 @@ struct CalibrationSheet: View {
                 let voltage = RideField.voltages[index]
                 Button {
                     if isDis {
-                        let target = (oldValue & 0xF0) | (voltage + 1)
-                        selected = Calibration(field: .dis, target: target)
+                        if let target = CalibrationEncoding.dashboardTarget(old: oldValue, voltageIndex: index) {
+                            selected = Calibration(field: .dis, target: target)
+                        }
                     } else {
                         voltageCode = index
                     }
@@ -403,7 +410,9 @@ struct CalibrationSheet: View {
     }
 
     private func capacityList(code: Int) -> some View {
-        let targets = (0..<16).map { ($0 << 4) | code }.filter { $0 != oldValue }
+        let targets = (0..<16).compactMap { slot in
+            CalibrationEncoding.meterTarget(slot: slot, voltageIndex: code)
+        }.filter { $0 != oldValue }
         return VStack(spacing: 10) {
             Button {
                 voltageCode = nil

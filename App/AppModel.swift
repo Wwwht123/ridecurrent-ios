@@ -92,9 +92,11 @@ final class AppModel: ObservableObject {
 
     @discardableResult
     func changeKey(_ text: String?) -> Bool {
-        if let text, !text.isEmpty {
-            let range = text.range(of: "(?i)^([0-9a-f]{32}){1,2}$", options: .regularExpression)
-            if range == nil { return false }
+        if let text {
+            guard !text.isEmpty,
+                  text.range(of: "(?i)^([0-9a-f]{32}){1,2}$", options: .regularExpression) != nil else {
+                return false
+            }
             key = Hex.decode(text)
         } else {
             key = nil
@@ -142,12 +144,12 @@ final class AppModel: ObservableObject {
         }
         let snapshot = "\(Int(Date().timeIntervalSince1970 * 1000)) \(info.values) \(info.scanned)"
         defaults.set(snapshot, forKey: "snapshot-\(id)")
-        originals = loadOriginals(name)
         DispatchQueue.main.async { [weak self] in
             guard let self, self.connectionToken == token else {
                 done(false)
                 return
             }
+            self.originals = self.loadOriginals(name)
             done(true)
         }
     }
@@ -262,7 +264,7 @@ extension ControllerState {
         var lines: [String] = []
         lines.append("仪表电量  \(percent(.battery))　计量电量  \(percent(.soc))")
         if let volts = info[.volts] {
-            lines.append("铅酸电压  \(String(format: "%.1f", Double(volts) / 100.0)) V")
+            lines.append("铅酸电压  \(Double(volts) / 100.0) V")
         } else {
             lines.append("铅酸电压  —")
         }

@@ -96,7 +96,7 @@ public final class RideProtocol {
 
         public var errorDescription: String? {
             switch self {
-            case .malformedPacket: return "车辆应答格式错误"
+            case .malformedPacket: return "无效的车辆数据帧"
             case .invalidHello: return "车辆握手应答无效"
             }
         }

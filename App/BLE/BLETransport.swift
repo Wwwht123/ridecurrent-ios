@@ -65,7 +65,7 @@ final class BluetoothHub: NSObject, CBCentralManagerDelegate {
         central.stopScan()
         central.scanForPeripherals(
             withServices: nil,
-            options: [CBCentralManagerScanOptionAllowDuplicatesKey: false]
+            options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
         )
         let work = DispatchWorkItem { [weak self] in
             self?.finishScan(nil)
@@ -116,7 +116,8 @@ final class BluetoothHub: NSObject, CBCentralManagerDelegate {
     ) {
         guard scanActive else { return }
         let advertised = advertisementData[CBAdvertisementDataLocalNameKey] as? String
-        guard let name = advertised ?? peripheral.name, name.count == 14 else { return }
+        let name = (advertised?.isEmpty == false ? advertised : nil) ?? peripheral.name
+        guard let name, name.count == 14 else { return }
         let id = peripheral.identifier
         guard seen.insert(id).inserted else { return }
         found?(VehicleCandidate(id: id, name: name, peripheral: peripheral))
@@ -171,7 +172,9 @@ final class BLETransport: NSObject, RideTransport, CBPeripheralDelegate {
 
     func send(_ packet: [UInt8]) {
         writeQueue.append(packet)
-        writeNext()
+        if writeQueue.count == 1 {
+            writeNext()
+        }
     }
 
     func close() {
@@ -198,25 +201,38 @@ final class BLETransport: NSObject, RideTransport, CBPeripheralDelegate {
             fail("BLE 写入通道不可用")
             return
         }
-        writeType = tx.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
         let packet = writeQueue[0]
+        let canWriteWithoutResponse = tx.properties.contains(.writeWithoutResponse)
+        let limit = peripheral.maximumWriteValueLength(for: .withoutResponse)
+        let useNoResponse = canWriteWithoutResponse && packet.count <= limit
+        if !useNoResponse && !tx.properties.contains(.write) {
+            fail("BLE 单包长度不足（最大 \(limit) 字节）")
+            return
+        }
+        writeType = useNoResponse ? .withoutResponse : .withResponse
         peripheral.writeValue(Data(packet), for: tx, type: writeType)
         if writeType == .withoutResponse {
             writeQueue.removeFirst()
-            listener?.sent()
-            writeNext()
+            if writeQueue.isEmpty {
+                listener?.sent()
+            } else {
+                writeNext()
+            }
         }
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        guard peripheral === self.peripheral else { return }
         peripheral.discoverServices([BluetoothHub.serviceUUID])
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        guard peripheral === self.peripheral else { return }
         fail(error?.localizedDescription ?? "连接失败")
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+        guard peripheral === self.peripheral else { return }
         if listener != nil {
             fail("连接已断开")
         }
@@ -292,7 +308,10 @@ final class BLETransport: NSObject, RideTransport, CBPeripheralDelegate {
         }
         guard !writeQueue.isEmpty else { return }
         writeQueue.removeFirst()
-        listener?.sent()
-        writeNext()
+        if writeQueue.isEmpty {
+            listener?.sent()
+        } else {
+            writeNext()
+        }
     }
 }

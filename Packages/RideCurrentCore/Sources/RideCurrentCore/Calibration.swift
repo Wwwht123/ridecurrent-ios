@@ -226,3 +226,18 @@ public struct Calibration: Equatable {
         }
     }
 }
+
+/// 把界面的电压档位/容量槽位编码成车辆寄存器原始值。
+/// DIS: 低 4 位是 电压档位索引 + 1；PROFILE: 低 4 位是电压档位索引，高 4 位是容量表槽位。
+public enum CalibrationEncoding {
+    public static func dashboardTarget(old: Int, voltageIndex: Int) -> Int? {
+        guard RideField.dis.voltage(old) != nil,
+              RideField.voltages.indices.contains(voltageIndex) else { return nil }
+        return (old & 0xF0) | (voltageIndex + 1)
+    }
+
+    public static func meterTarget(slot: Int, voltageIndex: Int) -> Int? {
+        guard (0..<16).contains(slot), RideField.voltages.indices.contains(voltageIndex) else { return nil }
+        return (slot << 4) | voltageIndex
+    }
+}

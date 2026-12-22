@@ -49,7 +49,7 @@ struct ContentView: View {
             RestoreSheet(changes: restoreChanges) { change in
                 let snapshot = model.state
                 showRestore = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
                     calibrationFlow = CalibrationFlow(snapshot: snapshot, field: change.field, initial: change)
                 }
             }
